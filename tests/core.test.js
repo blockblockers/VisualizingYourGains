@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {aggregate,pearson,correlation,zoneSeconds} from '../packages/analytics/metrics.js';import {markerAt,credit} from '../packages/geo/route.js';import {demoRows} from '../fixtures/demo.js';
+test('missing data stays missing',()=>{assert.equal(aggregate([{rhr:null}],'rhr').value,null);assert.equal(aggregate([{distance:0},{distance:null}],'distance').n,1);});
+test('Pearson known and constant series',()=>{assert.equal(pearson([[1,2],[2,4],[3,6]]),1);assert.equal(pearson([[1,2],[1,4]]),null)});
+test('lag by calendar, not row index; minimum pairs',()=>{const rows=demoRows().slice(-90);assert.equal(correlation(rows,'sleep','hrv',1).n,rows.slice(1).filter(r=>r.hrv!==null).length);assert.equal(correlation(rows.slice(-7),'sleep','hrv',1).r,null);});
+test('zone boundaries and missing gap',()=>{const r=zoneSeconds([{t:0,hr:60},{t:1,hr:61},{t:2,hr:71},{t:3,hr:84},{t:4,hr:92},{t:5,hr:99},{t:20,hr:90}],100);assert.deepEqual(r.seconds,[1,1,1,1,1]);assert.equal(r.unknown,15);});
+test('virtual marker clamps and interpolates',()=>{const p=[{x:0,y:0},{x:10,y:0}];assert.deepEqual(markerAt(p,.5),{x:5,y:0});assert.deepEqual(markerAt(p,2),p[1]);assert.deepEqual(markerAt(p,-1),p[0]);assert.equal(credit(90,'minutes'),3);assert.throws(()=>credit(-1,'distance'));});
