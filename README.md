@@ -1,43 +1,17 @@
-# VisualizingYourGains v0.1.1 — journeys and records
-Working name only. Standalone multi-device fitness intelligence platform. The product baseline is `docs/product-baseline.md` (user handoff v0.2). This first code release is a synthetic-data prototype, not a production multi-user service.
+# VisualizingYourGains v0.2.0 — invitation-only authentication candidate
 
-## Run on Windows / macOS / Linux
-Install Node.js 22+ and Python 3 (or use any static web server). No npm dependencies are required in this prototype.
+This release uses the existing Netlify site, a Supabase project with its **public publishable key**, and the official Supabase JS client. No Garmin secrets or privileged Supabase keys are included. The full previous fictional app remains at `/demo/`; the root is the separate private login and manual-measurement workspace. No public sign-up form; admin creates test users. No automatic Garmin sync, imports, real challenges, or sharing yet. The old local readings are not automatically imported or read by the demo.
 
-```sh
-npm test
-npm run build
-npm run dev
-```
-Open http://localhost:8080. On Windows if `python3` is not recognized, use `py -m http.server 8080 --directory dist` after `npm run build`. The separate `visualizingyourgains-preview.html` can be opened directly in a browser with no tools; it is the interactive demo without the installable PWA features.
+## Deployment
+1. Back up the current GitHub branch. Replace files with this archive's contents at repository root (do not nest in a version folder). Remove any old root `preview.html` if present. Do not commit `dist`, `.env`, `node_modules`, credentials or health files.
+2. In Supabase SQL Editor run `supabase/migrations/0003_manual_measurements.sql` **once** if the table doesn't exist. It is independent of 0001 and 0002 (planning schemas not needed yet). If table already exists, inspect rather than dropping anything.
+3. Authentication > URL Configuration: Site URL and allowed redirect `https://visualizingyourgains.netlify.app/`. Enable email/password provider, disable public signups, leave email confirmations enabled. Authentication > Users: create two disposable test users (admin-created, confirm if you control the email; set strong unique temporary passwords). Never use actual health data until tests pass. Password recovery uses PKCE; open email in initiating browser. Supabase built-in email delivery may be restricted; use approved SMTP if needed.
+4. Push to GitHub; Netlify installs npm dependencies and runs `npm run build` with Node 22; publish `dist`. `netlify.toml` supplied. Do not use `npm ci` until a package-lock is generated/committed after first successful install. Local: `npm install`, `npm test`, `npm run build`, `npm run dev`. Use HTTPS deployed URL for auth tests. Commit generated lockfile. Old PWA may show cached demo: close tabs, unregister old worker in DevTools > Application > Service Workers, clear Cache Storage (not old local measurements), reload; or try a fresh private window. New worker only cleans previous shell caches and does not cache requests; offline account operation unavailable.
+5. Sign in, record a fictional reading, reload, verify the reading from another browser; edit and delete. Sign out, log into account B, verify A is not shown. Run `supabase/tests/manual_rls_check.sql` with the two disposable UUIDs substituted throughout; rollback occurs on success; if error, stop and rollback. This tests RLS using SQL roles, not the full browser/JWT boundary. Verify password recovery separately and test denied direct API access with user B's own JWT before using actual health data. No real data until successful isolation and backup review.
+6. Keep beta invite-only. Session tokens persist via the official SDK; sign out on shared devices. Health records are fetched from Supabase and held in page memory, never deliberately persisted to browser storage. No server secrets, service role, or Garmin keys necessary.
 
-## Deploy demo (public synthetic data only)
-Create a GitHub repository, upload source (do not commit secrets), and create a Cloudflare Pages project linked to it. Build command `npm run build`, output directory `dist`, root repository, Node 22. Alternatively build locally and upload the contents of `dist` as a static site. HTTPS is required for service worker/installability outside localhost. On Android use Chrome's install option when available; on iPhone Safari Share > Add to Home Screen; desktop Chrome/Edge install option when available. Physical-device installation is not yet tested. Never upload actual Garmin exports into this public demo.
+## Garmin local probe
+Run `scripts/garmin-personal-probe.ps1` privately in Windows PowerShell (or paste its text into PowerShell). It uses official Personal API endpoints as documented by Garmin's reference client: https://github.com/garmin/connect-personal-api-python . It prints only status, top-level counts and field names; counts can represent envelopes, not activity counts. No raw data is saved. Do not share keys or tokens. Personal API is for individual use; ask Garmin whether an invite-only app may store per-user personal keys before enabling that path. The multi-user OAuth path remains planned. Official program: https://developer.garmin.com/gc-developer-program/overview/ .
 
-## New in v0.1.1
-See `docs/RELEASE-v0.1.1.md` for exact features, defaults, acceptance checks and limitations. Annual seasons, custom city endpoints, sport filters, zone summaries and PR history run on synthetic data.
-
-## Backend next step
-Create a development Supabase project (free tier suitable for initial experiments). Apply `supabase/migrations/0001_foundation.sql` using SQL editor or CLI once reviewed. It intentionally permits authenticated users to read only their own raw records, permits profile writes, and blocks ingestion and share-grant writes from clients. It is not deployed or verified against a running database. No live auth UI exists yet. Next: wire email auth, sign-out, session handling, account deletion, server-side ingestion, two-user RLS tests and explicit sharing summary endpoints. Do not use real data before passing those gates. Never place service-role keys or Garmin credentials in browser code.
-
-## Garmin
-1. Read https://developer.garmin.com/gc-developer-program/overview/ and request Starter access for multi-user OAuth. Ask Garmin about derived analytics, sharing/leaderboards, retention, monetization and fees. Personal API is founder-only; never reuse it for other users.
-2. Export a small sample of your own account data (https://www.garmin.com/account/datamanagement/) or individual FIT/TCX activity, plus daily wellness CSV if available. Keep raw exports private; share only a redacted sample privately for parser design.
-3. Implement ingestion adapter and official OAuth after obtaining documentation and approved scopes. No working Garmin sync is claimed; adapter deliberately throws until configured.
-
-## Contents
-- `apps/web`: responsive demo UI, install manifest, static-shell service worker.
-- `packages/analytics`: metric/chart registries, aggregation, lagged Pearson correlation, zone seconds.
-- `packages/geo`: explicitly schematic virtual route, clamped marker interpolation and credit conversion.
-- `packages/providers`: Garmin adapter boundary, no real API calls.
-- `fixtures`: deterministic fictional daily data and users.
-- `supabase/migrations`: proposed initial schema and fail-closed RLS.
-- `tests`: eleven unit tests. `.github/workflows/ci.yml` runs unit tests and builds static output.
-- `docs`: requirements, architecture and release status.
-
-## Known limitations
-No real authentication, data import, Garmin sync, live Bluetooth, real maps, persistent challenges, or cross-user data access. Actual PWA service worker and install behavior remain unverified because local HTTP navigation was blocked in the build environment. Standalone HTML preview was browser-tested in Chromium. No React/ECharts/MapLibre dependencies installed because the npm registry was unreachable. The prototype uses plain JavaScript/SVG as a reversible design choice, with modular code retained for migration to the intended React/TypeScript/Vite stack. The annual route uses a fixed virtual target and schematic waypoints over a real low-resolution US outline; custom routes use approximate straight-line distances, not navigable routes. HR trace is illustrative and not a medical monitor. The UI is not fully accessibility audited; some controls lose focus when re-rendered. No public beta until privacy, terms, authorization, deletion, and security gates pass.
-
-## v0.1.2 — VisualizingYourGains
-
-The working product name is now VisualizingYourGains. Navigate to Body Composition to explore scale, segmental and tape measurements, select the time period and compare with prior seven-day activity totals. Choose My local measurements or use the manual form to add/update/delete entries. Manual entries use browser localStorage, not a secure account; use only test data on shared devices. Demo and manual datasets stay separate. Local entries are one per metric/date, in imperial mass/length units. Clinical DXA bone density requires a consistent site and method; it is not estimated from scale bone mass. No device connection, real training overlay or cloud sync is enabled. See docs/RELEASE-v0.1.2.md.
+## Release validation
+21 unit tests passed in the authoring environment. JS syntax checked. npm registry DNS blocked dependency installation, so the new bundled build, actual authentication, live SQL and browser/RLS integration remain unverified. This is a deployment candidate, not production-ready. The pinned direct dependency versions still need install verification and security review. No database or repo was remotely changed. Future: full profile and import UI, provider mapping, chart integration, cloud PRs and annual challenges, consent-based sharing and account export/deletion. Prior design baseline and releases are in `docs/`.

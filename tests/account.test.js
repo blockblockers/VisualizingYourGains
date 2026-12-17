@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {escapeHtml,measurementPayload,normalizeRows,chartPoints} from '../apps/account/account-core.js';
+test('private payload explicit owner and registry unit',()=>assert.deepEqual(measurementPayload('owner',{metric:'weight',date:'2026-12-16',value:180},'2026-12-17'),{user_id:'owner',metric_id:'weight',measured_on:'2026-12-16',value:180,unit:'lb'}));
+test('invalid or future values rejected',()=>{for(const e of [{metric:'fat',date:'2026-12-16',value:101},{metric:'weight',date:'2026-12-18',value:180},{metric:'unknown',date:'2026-12-16',value:1}])assert.throws(()=>measurementPayload('owner',e,'2026-12-17'));});
+test('invalid cloud rows excluded',()=>assert.deepEqual(normalizeRows([{metric_id:'fat',measured_on:'2026-12-16',value:20},{metric_id:'weight',measured_on:'bad',value:180}]),[{metric:'fat',date:'2026-12-16',value:20}]));
+test('chart date bounds and missing records',()=>assert.deepEqual(chartPoints([{metric:'weight',date:'2026-12-11',value:180},{metric:'weight',date:'2026-12-10',value:181},{metric:'fat',date:'2026-12-12',value:20}],'weight',7,'2026-12-17'),[{metric:'weight',date:'2026-12-11',value:180}]));
+test('escape account text',()=>assert.equal(escapeHtml('<a "&\'>'),'&lt;a &quot;&amp;&#39;&gt;'));
