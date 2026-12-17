@@ -11,3 +11,5 @@
     X-Frame-Options = "DENY"
     Cache-Control = "no-cache"
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://yrmeepztypfwoddmcqqt.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+[functions]
+  directory = "netlify/functions"
