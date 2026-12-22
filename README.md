@@ -1,3 +1,7 @@
+# VisualizingYourGains v0.2.4
+
+**Current upgrade:** [v0.2.4 comprehensive archive import instructions](docs/release-v0.2.4.md). Apply migration 0005 before using the new import center. Older notes below are historical.
+
 # VisualizingYourGains v0.2.3 — historical import and real fitness analytics
 
 Private invitation-only beta. This release builds on v0.2.2 and does not require a new Supabase migration. Existing user accounts, manual measurements, and imported activity IDs remain in the same database. Personal API access remains restricted to the configured founder. Live API connection is **not verified fixed**: the reported response `{"enabled":true,"configured":true}` came from the status action only, not Garmin.

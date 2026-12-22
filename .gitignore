@@ -6,3 +6,14 @@ dist/
 *.fit
 *.tcx
 *.gpx
+# Keep original personal exports out of source control (synthetic test fixtures remain allowed)
+*.zip
+!fixtures/synthetic-summary-archive.zip
+*garmin*export*.json
+*summarizedActivities*.json
+UDSFile_*.json
+*sleepData.json
+TrainingHistory_*.json
+HydrationLogFile_*.json
+RunRacePredictions_*.json
+MetricsMaxMetData_*.json
