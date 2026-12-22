@@ -1,6 +1,10 @@
-# VisualizingYourGains v0.2.4
+# v0.2.6 — private workspace navigation and date range update
 
-**Current upgrade:** [v0.2.4 comprehensive archive import instructions](docs/release-v0.2.4.md). Apply migration 0005 before using the new import center. Older notes below are historical.
+Cumulative release including v0.2.5 FIT support. See [v0.2.6 setup and testing](docs/v0.2.6-setup.md) for the current instructions. Earlier release notes below are historical, not current feature status.
+
+# VisualizingYourGains v0.2.5
+
+**Current upgrade:** [v0.2.5 detailed FIT workout instructions](docs/release-v0.2.5.md). Apply migration 0006 after 0005 and run the new FIT RLS test. Older notes below are historical.
 
 # VisualizingYourGains v0.2.3 — historical import and real fitness analytics
 

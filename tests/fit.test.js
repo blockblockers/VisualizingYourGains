@@ -1,0 +1,20 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fitCrc,decodeFit,matchActivity,detailRow,reducePoints,utcTime} from '../packages/providers/fit.js';
+const epoch=1000000000;
+function def(local,global,fields,be=false){return [64|local,0,be?1:0,...(be?[global>>8,global&255]:[global&255,global>>8]),fields.length,...fields.flat()];}
+function n(x,len=4,be=false){const a=Array.from({length:len},(_,i)=>(x>>>i*8)&255);return be?a.reverse():a;}
+function file(data){const h=[14,0x20,0,0,...n(data.length),46,70,73,84];h.push(...n(fitCrc(h),2));const full=[...h,...data];return Uint8Array.from([...full,...n(fitCrc(full),2)]);}
+function fixture({type=4,be=false,compressed=false,invalid=false}={}){const rec=[[253,4,134],[3,1,2],[5,4,134],[73,4,134],[78,4,134],[0,4,133],[1,4,133]];const value=t=>[...n(t,4,be),invalid?255:140,...n(10000,4,be),...n(2000,4,be),...n(3000,4,be),...n(0,4,be),...n(0,4,be)];return file([...def(0,0,[[0,1,0]],be),0,type,...def(1,20,rec,be),1,...value(epoch),...(compressed?[0xa0|((epoch+1)&31),...value(epoch+1).slice(4)]:[1,...value(epoch+1)]),...def(2,18,[[2,4,134],[7,4,134],[8,4,134],[9,4,134],[5,1,0]],be),2,...n(epoch,4,be),...n(60000,4,be),...n(59000,4,be),...n(10000,4,be),2]);}
+const row={activity_id:'123',start_gmt:new Date((epoch+631065600)*1000).toISOString(),metrics:{duration:59,distance:100}};
+test('FIT native record scaling and valid zero GPS',()=>{const f=decodeFit(fixture());assert.equal(f.start_utc,row.start_gmt);assert.deepEqual(f.points[0],[0,140,100,2,100,null,null,0,0]);assert.equal(f.session.timer_s,59);});
+test('FIT big endian',()=>assert.equal(decodeFit(fixture({be:true})).points[1][1],140));
+test('FIT compressed time',()=>assert.equal(decodeFit(fixture({compressed:true})).points[1][0],1));
+test('FIT missing sentinel is null',()=>assert.equal(decodeFit(fixture({invalid:true})).points[0][1],null));
+test('FIT non activity skipped',()=>assert.equal(decodeFit(fixture({type:9})).activity,false));
+test('FIT corrupt CRC rejected',()=>{const f=fixture();f[20]^=1;assert.throws(()=>decodeFit(f),/CRC/);});
+test('FIT truncation rejected',()=>assert.throws(()=>decodeFit(fixture().slice(0,-2)),/header/));
+test('FIT safe unique matching, rejects ambiguity and mismatched duration/distance',()=>{const f=decodeFit(fixture());assert.equal(matchActivity(f,[row]),row);assert.equal(matchActivity(f,[row,{...row,activity_id:'456'}]),null);assert.equal(matchActivity(f,[{...row,metrics:{duration:500}}]),null);assert.equal(matchActivity(f,[{...row,metrics:{distance:500}}]),null);assert.equal(matchActivity(f,[{...row,is_parent:true}]),null);});
+test('FIT UTC parser preserves API timestamps without local browser offset',()=>assert.equal(utcTime('2026-01-01 12:00:00'),Date.parse('2026-01-01T12:00:00Z')));
+test('FIT preview reduction keeps HR extremes, bounded and ordered',()=>{const pts=Array.from({length:30000},(_,i)=>[i,i===1001?230:i===1002?40:100,null,2,null,null,null,null,null]);const d=reducePoints(pts);assert.ok(d.length<=1800);assert.ok(d.some(p=>p[1]===230)&&d.some(p=>p[1]===40));assert.equal(d[0][0],0);assert.equal(d.at(-1)[0],29999);assert.ok(d.every((p,i)=>i===0||p[0]>d[i-1][0]));});
+test('FIT detail uses owner and matched ID',()=>{const d=detailRow(decodeFit(fixture()),row,'test-user');assert.equal(d.user_id,'test-user');assert.equal(d.activity_id,'123');assert.equal(d.sample_count,2);});
+test('FIT private GPS opt-in, not retained by default',()=>{const f=decodeFit(fixture());assert.deepEqual(detailRow(f,row,'u').points[0].slice(7),[null,null]);assert.deepEqual(detailRow(f,row,'u',true).points[0].slice(7),[0,0]);});
+test('FIT nested archive reader retains only selected binary entries',async()=>{const {readFileSync}=await import('node:fs');const {fitEntries}=await import('../packages/providers/fit-zip.js');const f=new File([readFileSync(new URL('../fixtures/synthetic-fit-container.zip',import.meta.url))],'archive.zip');const entries=[];for await(const e of fitEntries(f))entries.push(e);assert.equal(entries.length,1);assert.equal(entries[0].name,'test.fit');assert.equal(entries[0].bytes.at(-1),255);});
