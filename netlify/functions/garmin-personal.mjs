@@ -20,17 +20,18 @@ export function createHandler({fetcher=fetch,owner=()=>process.env.GARMIN_FOUNDE
    const user=await auth.json();
    const enabled=!!owner()&&user.id===owner();
    const text=await req.text();if(text.length>8192)return json(413,{error:'Request too large.'});
-   let body;try{body=JSON.parse(text);}catch{return json(400,{error:'Invalid request.'});}
-   if(!body||typeof body!=='object')return json(400,{error:'Invalid request.'});
-   if(body.action==='status')return json(200,{enabled,configured:!!owner()});
+   let body;try{body=JSON.parse(text);}catch{return json(400,{code:'REQUEST_FORMAT',error:'Invalid request.'});}
+   if(!body||typeof body!=='object')return json(400,{code:'REQUEST_FORMAT',error:'Invalid request.'});
+   if(body.action==='status')return json(200,{enabled,configured:!!owner(),action:'status'});
    if(!enabled)return json(403,{error:'Personal API testing is restricted to the founder account.'});
-   if(!['test','import'].includes(body.action))return json(400,{error:'Unknown action.'});
+   if(!['test','import'].includes(body.action))return json(400,{code:'ACTION_FORMAT',error:'Unknown action.'});
    const key=body.key;
    if(typeof key!=='string'||key.length<20||key.length>2048||/\s/.test(key))return json(400,{code:'KEY_FORMAT',error:'Key validation: enter the original Garmin Personal API key (no internal spaces).'});
-   if(body.action==='import'&&!validRange(body.from,body.to,body.offset))return json(400,{error:'Invalid date range or page.'});
+   if(body.action==='import'&&!validRange(body.from,body.to,body.offset))return json(400,{code:'DATE_RANGE',error:'Invalid date range or page.'});
    stage='garmin_token';const tokenRes=await request(GARMIN_BASE+'/personalapitoken-service/personal-api/personal-api-key/token',{method:'POST',headers:{Authorization:'ApiKey '+key}});
    if(!tokenRes.ok)return json(tokenRes.status===429?429:502,{code:'GARMIN_TOKEN',upstreamStatus:tokenRes.status,error:`Garmin token exchange rejected (upstream HTTP ${tokenRes.status}). Retest the same key locally; if local test works, report this code.`});
    const raw=await tokenRes.text();let token;try{const t=JSON.parse(raw);token=typeof t==='string'?t:t.access_token||t.accessToken;}catch{token=raw.trim();}
+   if(typeof token==='string')token=token.trim();
    if(typeof token!=='string'||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return json(502,{code:'GARMIN_TOKEN_FORMAT',error:'Garmin returned an unexpected token format.'});
    const q=body.action==='test'?new URLSearchParams({start:'0',limit:'1'}):new URLSearchParams({start:String(body.offset),limit:String(PAGE_SIZE),startDate:body.from,endDate:body.to});
    stage='garmin_activities';const result=await request(GARMIN_BASE+'/activitylist-service/activities/search/activities?'+q,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
