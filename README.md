@@ -1,3 +1,7 @@
+# v0.2.7 — Cardiovascular & recovery analytics
+
+**Current deployment guide:** [docs/v0.2.7-setup.md](docs/v0.2.7-setup.md). Includes the optional disabled-by-default founder-only scheduled sync candidate and manual API diagnostics. No new migration beyond 0006. Historical instructions below are retained for reference; follow the current guide first.
+
 # v0.2.6 — private workspace navigation and date range update
 
 Cumulative release including v0.2.5 FIT support. See [v0.2.6 setup and testing](docs/v0.2.6-setup.md) for the current instructions. Earlier release notes below are historical, not current feature status.
